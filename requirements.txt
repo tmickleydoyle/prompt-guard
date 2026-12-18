@@ -1,0 +1,5 @@
+# language-model v0.1.0 (model architecture and tokenizer)
+language-model @ git+https://github.com/tmickleydoyle/language-model.git@9d5f561bbea48fddb3e31812c6bc252c137bd191
+torch==2.7.1
+numpy==2.2.6
+tokenizers==0.21.2
