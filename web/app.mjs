@@ -21,11 +21,26 @@ const learned = [];
 let teachable = [];
 let received = 0;
 
+// The server that served this page is the only thing the page ever contacts.
+async function local(path, payload) {
+  const response = await fetch(path, payload && {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) throw new Error(response.status);
+  return response.json();
+}
+
 function status(state, notice, detail) {
   $("main").dataset.state = state;
   $("#notice").textContent = notice;
   $("#detail").textContent = detail;
   send.disabled = state === "blocked" || !teachable.length || !input.value.trim();
+}
+
+function busy(value) {
+  input.readOnly = value;
+  reset.disabled = value;
 }
 
 function edit() {
@@ -39,25 +54,65 @@ function updateSettings() {
   $("#memory").textContent = learned.length ? "Learned: " + learned.join(", ") : "No prefixes learned yet.";
 }
 
+function showSaved(count) {
+  $("#saved").textContent = count
+    ? count + (count === 1 ? " odd pattern saved." : " odd patterns saved.")
+    : "No odd patterns saved yet.";
+}
+
+function select(text) {
+  const start = input.value.indexOf(text);
+  if (start >= 0) input.setSelectionRange(start, start + text.length);
+}
+
+function deliver(detail) {
+  // Simulate delivery without keeping or transmitting the message.
+  received++;
+  input.value = "";
+  edit();
+  updateSettings();
+  status("sent", "Demo message sent.", detail);
+}
+
+// A message the rules allow is read by the model on this machine. It finds the
+// odd pieces, and the server counts how many messages each has shown up in.
+async function askModel(text) {
+  busy(true);
+  try {
+    const { odd, flagged, flag_at: flagAt, saved } = await local("/check", { text });
+    showSaved(saved);
+    if (!odd.length) {
+      deliver("No external requests.");
+      return;
+    }
+    const top = odd.reduce((a, b) => (b.seen > a.seen ? b : a));
+    const bits = top.per_char.toFixed(1) + " bits per character";
+    if (flagged) {
+      select(top.piece);
+      status("blocked", "Not sent. An odd pattern keeps showing up.", "“" + top.piece + "” · seen " + top.seen + " times · " + bits);
+    } else if (top.seen === 1) {
+      deliver("New odd pattern saved: “" + top.piece + "” · " + bits);
+    } else {
+      deliver("Odd pattern seen " + top.seen + " times: “" + top.piece + "” · held at " + flagAt);
+    }
+  } catch {
+    status("error", "Not sent. The local model couldn’t read this message.", "Check the local server and try again.");
+  } finally {
+    busy(false);
+  }
+}
+
 async function attempt(event) {
   event.preventDefault();
   if (input.readOnly || send.disabled) return;
   const { blocked, reason, prefix } = checkPrompt(input.value, learned, teachable);
   input.focus();
   if (!blocked) {
-    // Simulate delivery without keeping or transmitting the message.
-    received++;
-    input.value = "";
-    edit();
-    updateSettings();
-    status("sent", "Demo message sent.", "No external requests.");
+    await askModel(input.value);
     return;
   }
 
-  if (prefix) {
-    const start = input.value.indexOf(prefix);
-    if (start >= 0) input.setSelectionRange(start, start + prefix.length);
-  }
+  if (prefix) select(prefix);
   if (reason === "prefix") {
     status("blocked", "Not sent. Possible access token.", "Matched “" + prefix + "” learned locally.");
     return;
@@ -67,16 +122,10 @@ async function attempt(event) {
     status("blocked", warning, "Remove the sensitive text and try again.");
     return;
   }
-  input.readOnly = true;
-  reset.disabled = true;
+  busy(true);
   status("blocked", warning, "Learning the public prefix locally…");
   try {
-    const response = await fetch("/learn", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prefix }),
-    });
-    if (!response.ok) throw new Error();
-    const result = await response.json();
+    const result = await local("/learn", { prefix });
     if (result.prefix !== prefix) throw new Error();
     learned.push(result.prefix);
     updateSettings();
@@ -84,22 +133,30 @@ async function attempt(event) {
   } catch {
     status("blocked", warning, "The local model couldn’t learn the prefix. Check the server and retry.");
   } finally {
-    input.readOnly = false;
-    reset.disabled = false;
+    busy(false);
   }
 }
 
 form.addEventListener("submit", attempt);
-form.addEventListener("reset", event => {
+form.addEventListener("reset", async event => {
   event.preventDefault();
   if (input.readOnly) return;
-  learned.length = 0;
-  received = 0;
-  settings.open = false;
-  input.value = "";
-  updateSettings();
-  edit();
-  input.focus();
+  busy(true);
+  try {
+    await local("/reset", {});
+    learned.length = 0;
+    received = 0;
+    settings.open = false;
+    input.value = "";
+    updateSettings();
+    showSaved(0);
+    edit();
+  } catch {
+    status("error", "Couldn’t reset the local model.", "Check the local server and try again.");
+  } finally {
+    busy(false);
+    input.focus();
+  }
 });
 input.addEventListener("keydown", event => {
   if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
@@ -118,9 +175,8 @@ settings.addEventListener("keydown", event => {
 });
 
 try {
-  const response = await fetch("/patterns");
-  if (!response.ok) throw new Error();
-  teachable = await response.json();
+  teachable = await local("/patterns");
+  showSaved(await local("/saved"));
   input.addEventListener("input", edit);
   edit();
 } catch {

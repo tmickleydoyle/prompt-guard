@@ -39,12 +39,12 @@ summary:hover, details[open] summary { background: #f4f4f4 }
   position: absolute; bottom: calc(100% + .5rem); left: 0; width: min(19rem, 78vw); z-index: 1;
   padding: 1rem; border-radius: 1rem; background: white; border: 1px solid #e5e5e5; box-shadow: 0 4px 20px #0001;
 }
-.settings p { color: var(--muted); margin: .35rem 0 .75rem; overflow-wrap: anywhere }
-.settings div { padding-top: .7rem; border-top: 1px solid #eee }
+.settings p { color: var(--muted); margin: .35rem 0 0; overflow-wrap: anywhere }
+.settings div { margin-top: .75rem; padding-top: .7rem; border-top: 1px solid #eee }
 .settings button { font-weight: 550; text-decoration: underline; padding: 0 }
 #status { margin-top: .9rem; min-height: 4.6rem; padding: 0 .3rem; text-align: center; font-size: .89rem; color: var(--muted) }
 #notice:not(:empty) { display: block; margin-bottom: .15rem; color: var(--green); font-weight: 550; font-size: 1rem }
-main[data-state=blocked] #notice { color: var(--red) }
+main[data-state=blocked] #notice, main[data-state=error] #notice { color: var(--red) }
 main[data-state=blocked] form { border-color: #db8e84 }
 main[data-state=blocked] textarea::selection { background: #ffe4df; color: #9d261b }
 @media (max-width: 520px) {

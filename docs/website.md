@@ -2,6 +2,8 @@
 
 There are two separate pieces: an offline model experiment and a browser check. **Only the browser check belongs in your page.** Never expose the local demo server on the internet or have visitors connect to loopback.
 
+The [odd-pattern demo](../README.md#second-demo-an-odd-pattern-that-keeps-showing-up) runs the model on every message, so it needs the model process and is not part of this integration.
+
 ## 1. Choose public prefixes
 
 If you know the format, use the prefix directly. To reproduce the model step, [install the project](../README.md#run-it), then run this on your own machine:

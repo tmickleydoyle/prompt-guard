@@ -1,14 +1,16 @@
-"""Single-user loopback demo. There is deliberately no chat or draft endpoint."""
+"""Single-user loopback demo. /check reads a draft; nothing is forwarded or stored as text."""
 
 import argparse
 import json
 import threading
+from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
 
 import torch
 
-from guard_model import Learner
+from guard_model import FLAG_AT, Learner, Watch
 
 WEB = Path(__file__).parent / "web"
 ASSETS = {
@@ -17,12 +19,48 @@ ASSETS = {
     "/app.mjs": ("app.mjs", "text/javascript"),
     "/guard.mjs": ("guard.mjs", "text/javascript"),
 }
-# Only these public patterns may reach the model. Never accept a draft.
+# Only these public prefixes may be trained on. Never train on a draft.
 PREFIXES = ("atlas_live_", "orbit_test_")
+MAX_BODY = 16384
+MAX_TEXT = 2000  # characters of a draft, as the page allows
 
 
 def make_server(learner: Learner, port: int = 8765) -> ThreadingHTTPServer:
     lock = threading.Lock()
+    watch = Watch(learner)
+
+    def learn(payload: dict[str, Any]) -> object:
+        if set(payload) != {"prefix"} or payload["prefix"] not in PREFIXES:
+            raise ValueError
+        return learner.learn(payload["prefix"])
+
+    def check(payload: dict[str, Any]) -> object:
+        text = payload.get("text")
+        if (
+            set(payload) != {"text"}
+            or not isinstance(text, str)
+            or not 0 < len(text) <= MAX_TEXT
+        ):
+            raise ValueError
+        odd = watch.check(text)
+        return {
+            "odd": odd,
+            "flagged": any(sighting["seen"] >= FLAG_AT for sighting in odd),
+            "flag_at": FLAG_AT,
+            "saved": len(watch.seen),
+        }
+
+    def reset(payload: dict[str, Any]) -> object:
+        if payload:
+            raise ValueError
+        watch.seen.clear()
+        return {}
+
+    routes: dict[str, Callable[[dict[str, Any]], object]] = {
+        "/learn": learn,
+        "/check": check,
+        "/reset": reset,
+    }
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: object) -> None:
@@ -49,6 +87,8 @@ def make_server(learner: Learner, port: int = 8765) -> ThreadingHTTPServer:
                 self.reply(403)
             elif self.path == "/patterns":
                 self.reply(200, json.dumps(PREFIXES).encode())
+            elif self.path == "/saved":
+                self.reply(200, json.dumps(len(watch.seen)).encode())
             elif self.path in ASSETS:
                 name, mime = ASSETS[self.path]
                 self.reply(200, (WEB / name).read_bytes(), mime)
@@ -62,7 +102,8 @@ def make_server(learner: Learner, port: int = 8765) -> ThreadingHTTPServer:
             ):
                 self.reply(403)
                 return
-            if self.path != "/learn":
+            route = routes.get(self.path)
+            if route is None:
                 self.reply(404)
                 return
             if self.headers.get("Content-Type") != "application/json":
@@ -70,25 +111,19 @@ def make_server(learner: Learner, port: int = 8765) -> ThreadingHTTPServer:
                 return
             try:
                 length = int(self.headers.get("Content-Length", "0"))
-                if not 0 < length <= 64:
+                if not 0 < length <= MAX_BODY:
                     raise ValueError
                 payload = json.loads(self.rfile.read(length))
-                if (
-                    not isinstance(payload, dict)
-                    or set(payload) != {"prefix"}
-                    or payload["prefix"] not in PREFIXES
-                ):
+                if not isinstance(payload, dict):
                     raise ValueError
-            except (ValueError, UnicodeError):
-                self.reply(400)
-                return
-            try:
                 with lock:
-                    result = learner.learn(payload["prefix"])
+                    result = route(payload)
+            except (ValueError, UnicodeError, RecursionError):
+                self.reply(400)
             except RuntimeError:
                 self.reply(503)
-                return
-            self.reply(200, json.dumps(result).encode())
+            else:
+                self.reply(200, json.dumps(result).encode())
 
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     host = f"127.0.0.1:{server.server_port}"
