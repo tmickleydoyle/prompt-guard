@@ -19,7 +19,7 @@ node --test tests/guard.test.mjs
 
 The Python suite loads the bundled weights, trains disposable copies on CPU and starts a loopback server on an ephemeral port. It needs no API tokens. The browser module has no runtime dependencies.
 
-For UI changes, run `python serve.py`, repeat the [three samples and reset control](README.md#try-the-three-prompts), check mobile layout and test both Enter and Send. Confirm in DevTools that the only POST is a public prefix to `/learn`. For website changes, repeat [the integration checks](docs/website.md#4-verify-in-devtools).
+For UI changes, run `python serve.py`, repeat the [six samples and reset control](README.md#try-the-six-prompts), check mobile layout and test both Enter and Send. Confirm in DevTools that each POST contains only a public prefix to `/learn`. For website changes, repeat [the integration checks](docs/website.md#4-verify-in-devtools).
 
 ## Pull requests
 

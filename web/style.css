@@ -1,58 +1,54 @@
 :root {
-  font-size: clamp(12px, min(2.22vw, 1.78vh), 24px);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-  --ink:#14152c; --muted:#60627b; --blue:#503deb; --soft:#ece9ff;
-  --red:#c92346; --green:#007958; --border:#dedff0;
-  color:var(--ink); background:#f7f8ff;
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #202020;
+  --muted: #686868;
+  --green: #13765a;
+  --red: #b33224;
 }
-* { box-sizing:border-box }
-body { margin:0; min-height:100vh; background:radial-gradient(ellipse at 90% 9%,#dedaff,transparent 39%), radial-gradient(ellipse at 4% 72%,#e7e5ff,transparent 42%) }
-main { max-width:45rem; margin:auto; padding:1.8rem 2.6rem; --accent:var(--blue) }
-main[data-state="blocked"] { --accent:var(--red) }
-main[data-state="sent"] { --accent:var(--green) }
-header,header strong,.row,nav,footer,.tile,.local {display:flex; align-items:center}
-header strong { font-weight:720; font-size:1.68rem; letter-spacing:-.06rem; gap:.55rem }
-svg[hidden] {display:none}
-svg {width:2.1rem; height:2.1rem; fill:currentColor}
-header svg { color:var(--blue); width:2.3rem; height:2.3rem }
-.local {margin-left:auto; gap:.6rem; font-size:1.12rem; font-weight:550}
-.local:before {content:""; width:.57rem; height:.57rem; background:#009969; box-shadow:0 0 0 .28rem #cff2e5; border-radius:50%}
-button {font:inherit; font-weight:600; cursor:pointer; border:0; border-radius:2rem; background:none; color:var(--muted)}
-button:focus-visible,textarea:focus-visible {outline:2px solid var(--blue);outline-offset:4px}
-#reset {margin-left:1rem; padding:.4rem .8rem; border:1px solid #bbbadd}
-#reset:hover, nav button:hover {background:var(--soft); color:var(--blue)}
-h1 {font-size:3.8rem; letter-spacing:-.12rem; line-height:1.03; margin:1.3rem 0 1.5rem; font-weight:730}
-em { font-style:normal; color:var(--accent) }
-.card { background:white; border:1.5px solid var(--border); box-shadow:0 .6rem 1.6rem #37297710,0 2px 4px #37297708; border-radius:1.55rem; padding:1.38rem 1.65rem }
-.tile { width:2.75rem; height:2.75rem; background:var(--soft); border-radius:.8rem; justify-content:center; color:var(--blue) }
-.row {gap:.85rem}
-h2 {font-size:1.64rem; margin:0; font-weight:660; letter-spacing:-.045rem}
-#send {margin-left:auto; background:var(--accent); color:white; font-size:1.36rem; padding:.64rem 1.45rem}
-#send:not(:disabled):hover {filter:brightness(.9)}
-#send:not(:disabled):active {transform:scale(.94)}
-:disabled {cursor:default}
-[data-state=blocked] textarea::selection {background:#ffe1e9; color:#ac1432}
-[data-state=blocked] textarea:focus {outline:none}
-textarea {font:500 1.8rem/1.32 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; display:block; width:100%; resize:none; border:none; padding:0; margin:1rem 0; color:inherit; border-radius:.25rem; background:none; letter-spacing:-.02rem}
-nav {gap:.52rem; flex-wrap:wrap}
-nav button {padding:.5rem .88rem; font-size:1.02rem; border:1px solid var(--border)}
-nav button[aria-pressed=true] {background:var(--soft); border-color:transparent; color:var(--blue)}
-.wire { height:2.7rem; width:3px; margin:auto; background:#bdbbdf; position:relative }
-#signal:not(:empty) {position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:var(--accent); color:white; border-radius:50%; border:3px solid white; font:bold 1.3rem/1.75rem Arial; width:2.12rem; text-align:center}
-.meta,output {color:var(--muted); font-size:1.3rem; margin-left:auto; font-weight:500}
-[role=status] {margin-top:1rem; padding-top:.8rem; border-top:1px solid var(--border); font-size:1.38rem; line-height:1.4; font-weight:580}
-#memory {color:var(--muted);font-size:1.19rem;font-weight:480; min-height:1.7rem}
-code {color:var(--blue); font:600 1.18rem Menlo,monospace}
-.inbox svg {color:var(--muted);width:2.75rem}
-[data-state] .filter {border-color:var(--accent)}
-[data-state] #detail {color:var(--accent)}
-[data-state=blocked] .compose {border-color:#ef91a5}
-[data-state=sent] .inbox {border-color:#7dd7b7; background:#e0faf0}
-[data-state=sent] .inbox * {color:var(--green)}
-footer {margin-top:1.25rem; justify-content:space-between; color:var(--muted); font-size:1.08rem}
-@media(max-width:530px){
-  main{padding:1.4rem 1rem} h1{font-size:8.4vw; letter-spacing:-.09rem} .card{padding:1.15rem} header strong{font-size:1.4rem}
-  .local,.meta,output{font-size:1.06rem} h2{font-size:1.3rem} textarea{font-size:1.36rem}
-  nav{gap:.28rem} nav button{font-size:.94rem; padding:.55rem .56rem} footer span{display:none}
-  #reset{margin-left:.55rem;padding:.4rem} .row{gap:.5rem}
+* { box-sizing: border-box }
+body { margin: 0; display: grid; min-height: 100svh; align-items: center }
+main { width: min(100%, 48rem); margin: auto; padding: 1.25rem; min-width: 0 }
+h1 { font-size: clamp(1.5rem, 4.5vw, 2rem); letter-spacing: -.035em; font-weight: 550; text-align: center; margin: 0 0 1.7rem }
+form {
+  border: 1px solid #dedede; border-radius: 1.7rem; padding: 1.05rem 1rem .75rem;
+  box-shadow: 0 2px 6px #00000008, 0 5px 22px #00000008;
+}
+form:focus-within { border-color: #c8c8c8 }
+textarea {
+  display: block; width: 100%; resize: none; border: 0; padding: 0 .34rem; margin: 0;
+  font: inherit; font-size: 1.1rem; line-height: 1.55; color: inherit; outline: none;
+  max-height: min(35svh, 15rem); background: transparent;
+}
+textarea::placeholder { color: #838383 }
+button, summary { font: inherit; color: inherit; cursor: pointer; border: none; background: none }
+button:focus-visible, summary:focus-visible { outline: 2px solid var(--green); outline-offset: 2px }
+svg { width: 1.25rem; height: 1.25rem; stroke-width: 1.85; stroke: currentColor; fill: none; stroke-linecap: round; stroke-linejoin: round }
+.toolbar, summary, .settings div { display: flex; align-items: center; justify-content: space-between }
+.toolbar { margin-top: .9rem }
+#send { display: grid; place-items: center; width: 2.45rem; height: 2.45rem; border-radius: 50%; background: #191919; color: white }
+#send svg { width: 1.4rem; height: 1.4rem; stroke-width: 2.25 }
+#send:not(:disabled):hover { background: #444 }
+#send:disabled { background: #dedede; cursor: default }
+details { position: relative; color: #414141; font-size: .9rem }
+summary { list-style: none; padding: .42rem .55rem; margin-left: -.3rem; gap: .42rem; font-weight: 500; border-radius: 1rem }
+summary::-webkit-details-marker { display: none }
+summary:hover, details[open] summary { background: #f4f4f4 }
+.shield { color: var(--green) }
+.chevron { width: .95rem; color: var(--muted) }
+.settings {
+  position: absolute; bottom: calc(100% + .5rem); left: 0; width: min(19rem, 78vw); z-index: 1;
+  padding: 1rem; border-radius: 1rem; background: white; border: 1px solid #e5e5e5; box-shadow: 0 4px 20px #0001;
+}
+.settings p { color: var(--muted); margin: .35rem 0 .75rem; overflow-wrap: anywhere }
+.settings div { padding-top: .7rem; border-top: 1px solid #eee }
+.settings button { font-weight: 550; text-decoration: underline; padding: 0 }
+#status { margin-top: .9rem; min-height: 4.6rem; padding: 0 .3rem; text-align: center; font-size: .89rem; color: var(--muted) }
+#notice:not(:empty) { display: block; margin-bottom: .15rem; color: var(--green); font-weight: 550; font-size: 1rem }
+main[data-state=blocked] #notice { color: var(--red) }
+main[data-state=blocked] form { border-color: #db8e84 }
+main[data-state=blocked] textarea::selection { background: #ffe4df; color: #9d261b }
+@media (max-width: 520px) {
+  main { padding: 1rem }
+  textarea { font-size: 1rem }
+  #status { min-height: 6rem }
 }

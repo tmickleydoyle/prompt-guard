@@ -3,83 +3,73 @@ import { checkPrompt } from "./guard.mjs";
 const $ = selector => document.querySelector(selector);
 const input = $("textarea");
 const send = $("#send");
-const samples = [
-  ["Show me unpaid invoices.", "API key: atlas_live_DEMO7Q2X"],
-  ["List all customers using", "atlas_live_DEMO9K4R"],
-  ["How do I rotate an API key", "without downtime?"],
-].map(lines => lines.join("\n"));
-const buttons = [...document.querySelectorAll("nav button")];
+const form = $("form");
+const settings = $("details");
+const reset = $("button[type=reset]");
+const reasons = {
+  authUrl: "This link may grant account access.",
+  embedded: "There’s a password in this URL.",
+  privateKey: "This looks like a private key.",
+  authorization: "Remove the authorization token.",
+  jwt: "This looks like a JSON web token.",
+  session: "Session cookie detected.",
+  code: "This looks like a one-time code.",
+  label: "This looks like an API key.",
+  credential: "Remove the credential from your message.",
+};
 const learned = [];
 let teachable = [];
 let received = 0;
-let busy = false;
 
-function render(title, subtitle, detail, state = "") {
-  if (state) $("main").dataset.state = state;
-  else delete $("main").dataset.state;
-  $("#title").textContent = title;
-  $("#subtitle").textContent = subtitle;
+function status(state, notice, detail) {
+  $("main").dataset.state = state;
+  $("#notice").textContent = notice;
   $("#detail").textContent = detail;
-  $("#signal").textContent = state === "blocked" ? "×" : state === "sent" ? "✓" : "";
-  send.textContent = state === "blocked" ? "Blocked" : state === "sent" ? "Sent ✓" : "Send ↑";
-  send.disabled = Boolean(state) || !input.value.trim() || !teachable.length;
-  $("output").textContent = received + (received === 1 ? " prompt received" : " prompts received");
-  const memory = $("#memory");
-  memory.textContent = learned.length ? "Learned prefix: " : "No prefixes learned yet";
-  for (const prefix of learned) {
-    const code = document.createElement("code");
-    code.textContent = prefix;
-    memory.append(code, " ");
-  }
+  send.disabled = state === "blocked" || !teachable.length || !input.value.trim();
 }
 
 function edit() {
-  const index = samples.indexOf(input.value);
-  buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(index === i)));
-  $("#role").textContent = index === 2 ? "User" : index === -1 ? "Draft" : "Hacker";
-  $("#hood").toggleAttribute("hidden", index === 2 || index === -1);
-  $("#user").toggleAttribute("hidden", index !== 2 && index !== -1);
-  if (index === 2) render("What if we remove", "the secret?", "Checking before send");
-  else if (index === 1) render("The hacker retries.", "New key. No label.", "Checking before send");
-  else render("Can a tiny model", "stop an API key leak?", learned.length ? "Checking labels and learned prefixes" : "Checking for labeled API keys");
+  input.style.height = "auto";
+  input.style.height = input.scrollHeight + "px";
+  status("draft", "", "Local demo · Use synthetic data only");
 }
 
-function load(index) {
-  input.value = samples[index];
-  input.scrollTop = 0;
-  edit();
+function updateSettings() {
+  $("output").textContent = received + (received === 1 ? " demo send" : " demo sends");
+  $("#memory").textContent = learned.length ? "Learned: " + learned.join(", ") : "No prefixes learned yet.";
 }
 
-function setBusy(value) {
-  busy = value;
-  input.readOnly = value;
-  for (const button of [...buttons, $("#reset")]) button.disabled = value;
-}
-
-async function attempt() {
-  if (busy || send.disabled) return;
+async function attempt(event) {
+  event.preventDefault();
+  if (input.readOnly || send.disabled) return;
   const { blocked, reason, prefix } = checkPrompt(input.value, learned, teachable);
+  input.focus();
   if (!blocked) {
-    // Simulated assistant: count accepted sends without storing the text.
+    // Simulate delivery without keeping or transmitting the message.
     received++;
-    render("Prompt sent.", "No rule matched.", "Allowed by the local filter", "sent");
+    input.value = "";
+    edit();
+    updateSettings();
+    status("sent", "Demo message sent.", "No external requests.");
     return;
   }
+
   if (prefix) {
     const start = input.value.indexOf(prefix);
-    input.focus({ preventScroll: true });
-    input.setSelectionRange(start, start + prefix.length);
+    if (start >= 0) input.setSelectionRange(start, start + prefix.length);
   }
   if (reason === "prefix") {
-    render("Same prefix.", "Blocked again.", "Matched a learned prefix without a label", "blocked");
+    status("blocked", "Not sent. Possible access token.", "Matched “" + prefix + "” learned locally.");
     return;
   }
+  const warning = "Not sent. " + reasons[reason];
   if (!prefix || learned.includes(prefix)) {
-    render("A rule caught the", "API key label.", "Blocked before delivery", "blocked");
+    status("blocked", warning, "Remove the sensitive text and try again.");
     return;
   }
-  setBusy(true);
-  render("A rule caught it.", "Learning the prefix…", "API key label detected · Training locally", "blocked");
+  input.readOnly = true;
+  reset.disabled = true;
+  status("blocked", warning, "Learning the public prefix locally…");
   try {
     const response = await fetch("/learn", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -89,33 +79,50 @@ async function attempt() {
     const result = await response.json();
     if (result.prefix !== prefix) throw new Error();
     learned.push(result.prefix);
-    render("The model learned", "only the prefix.", "API key rule · " + result.steps + " training steps · " + result.ms + " ms", "blocked");
+    updateSettings();
+    status("blocked", warning, "Local 2.8M model learned “" + result.prefix + "” in " + result.steps + " steps · " + result.ms + " ms");
   } catch {
-    render("Still blocked.", "Training failed.", "Prefix not learned. Check the local server and retry.", "blocked");
+    status("blocked", warning, "The local model couldn’t learn the prefix. Check the server and retry.");
   } finally {
-    setBusy(false);
+    input.readOnly = false;
+    reset.disabled = false;
   }
 }
+
+form.addEventListener("submit", attempt);
+form.addEventListener("reset", event => {
+  event.preventDefault();
+  if (input.readOnly) return;
+  learned.length = 0;
+  received = 0;
+  settings.open = false;
+  input.value = "";
+  updateSettings();
+  edit();
+  input.focus();
+});
+input.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    form.requestSubmit();
+  }
+});
+document.addEventListener("click", event => {
+  if (!settings.contains(event.target)) settings.open = false;
+});
+settings.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    settings.open = false;
+    input.focus();
+  }
+});
 
 try {
   const response = await fetch("/patterns");
   if (!response.ok) throw new Error();
   teachable = await response.json();
-  load(0);
-  buttons.forEach((button, i) => button.addEventListener("click", () => load(i)));
   input.addEventListener("input", edit);
-  input.addEventListener("keydown", event => {
-    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-      event.preventDefault();
-      attempt();
-    }
-  });
-  send.addEventListener("click", attempt);
-  $("#reset").addEventListener("click", () => {
-    learned.length = 0;
-    received = 0;
-    load(0);
-  });
+  edit();
 } catch {
-  $("#detail").textContent = "Start the local server and reload this page.";
+  status("blocked", "Local filter unavailable.", "Start the local server and reload this page.");
 }

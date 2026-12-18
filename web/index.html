@@ -9,42 +9,32 @@
 </head>
 <body>
   <main>
-    <header>
-      <strong><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 1 29 6v8q0 10-13 17Q3 24 3 14V6Z"/><path d="m10 15 4.5 4.5L22 12" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Prompt Guard</strong>
-      <span class="local">Local demo</span>
-      <button id="reset" type="button">Reset</button>
-    </header>
-    <h1 aria-live="polite"><span id="title">Can a tiny model</span><br><em id="subtitle">stop an API key leak?</em></h1>
-    <section class="card compose" aria-label="Prompt composer">
-      <div class="row">
-        <span class="tile">
-          <svg id="hood" viewBox="0 0 32 32" aria-hidden="true"><path fill="#302668" d="m4 22 2-9 5-9 5-2 5 2 5 9 2 9-4 3 6 3v3H2v-3l6-3Z"/><path fill="#8773ff" d="m6 19 5-12 5-3 5 3 5 12-10-6Z"/><path fill="#16132d" d="m6 19 4-6 6-3 6 3 4 6-3 5-7 5-7-5Z"/><path stroke="#beadff" stroke-width="2" d="m10 18 4 1m4 0 4-1"/></svg>
-          <svg id="user" hidden viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="10" r="7"/><rect x="4" y="19" width="24" height="12" rx="6"/></svg>
-        </span>
-        <h2 id="role">Hacker</h2>
-        <button id="send" type="button" disabled>Send</button>
+    <h1>What can I help with?</h1>
+    <form aria-label="Chat" autocomplete="off">
+      <textarea rows="2" aria-label="Message" aria-describedby="status" placeholder="Ask anything"
+        spellcheck="false" autocorrect="off" maxlength="2000" autofocus></textarea>
+      <div class="toolbar">
+        <details>
+          <summary>
+            <svg class="shield" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5Z"/><path d="m8.5 11.5 2.5 2.6 4.8-5"/></svg>
+            Prompt Guard
+            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <div class="settings">
+            <strong>On-device model · 2.8M parameters</strong>
+            <p id="memory">No prefixes learned yet.</p>
+            <div><output>0 demo sends</output><button type="reset">Reset</button></div>
+          </div>
+        </details>
+        <button type="submit" id="send" aria-label="Send" title="Send (Enter)" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+        </button>
       </div>
-      <textarea rows="2" aria-label="Prompt" spellcheck="false" autocomplete="off" autocorrect="off" placeholder="Type a synthetic prompt…" maxlength="2000"></textarea>
-      <nav aria-label="Load sample prompt">
-        <button type="button" aria-pressed="true">1. Labeled key</button>
-        <button type="button" aria-pressed="false">2. New key</button>
-        <button type="button" aria-pressed="false">3. Safe prompt</button>
-      </nav>
-    </section>
-    <div class="wire"></div>
-    <section class="card filter" aria-label="Local model">
-      <div class="row">
-        <span class="tile"><svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M10 2v4m6-4v4m6-4v4M10 26v4m6-4v4m6-4v4M2 10h4m-4 6h4m-4 6h4m20-12h4m-4 6h4m-4 6h4"/><rect x="6" y="6" width="20" height="20" rx="4"/></g><rect x="11" y="11" width="10" height="10" rx="2"/></svg></span>
-        <h2>Local filter</h2><span class="meta">2.8M parameters</span>
-      </div>
-      <div role="status"><div id="detail">Connecting to the local model…</div><div id="memory"></div></div>
-    </section>
-    <div class="wire"><span id="signal"></span></div>
-    <section class="card row inbox" aria-label="Simulated delivery">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M14 4Q14 18 28 18 14 18 14 32 14 18 0 18 14 18 14 4M25 0Q25 7 32 7 25 7 25 14 25 7 18 7 25 7 25 0"/></svg>
-      <h2>AI assistant</h2><output>0 prompts received</output>
-    </section>
-    <footer>Simulated chat · Synthetic keys only<span>Enter to send</span></footer>
+    </form>
+    <div id="status" role="status">
+      <strong id="notice"></strong>
+      <span id="detail">Connecting to the local filter…</span>
+    </div>
   </main>
 </body>
 </html>

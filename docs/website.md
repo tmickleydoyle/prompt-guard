@@ -73,6 +73,11 @@ Use a local or staging backend and synthetic prompts. In Network, filter for `/a
 | --- | ---: |
 | `API key: unknown_DEMO1234` | 0 — label rule |
 | `Look up acme_live_DEMO1234` | 0 — prefix rule |
+| `https://id.test/cb?code=DEMO1234` | 0 — authentication URL |
+| `postgres://ava:DEMO1234@db.test/app` | 0 — embedded password |
+| `Authorization: Bearer DEMO1234` | 0 — authorization header |
+| `Cookie: session=DEMO1234` | 0 — cookie header |
+| `https://id.test/login?return_to=dashboard` | 1 — no sensitive parameter |
 | `How do I rotate an API key?` | 1 |
 
 ## 5. Enforce policy on the server
